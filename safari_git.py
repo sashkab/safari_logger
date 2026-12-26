@@ -14,10 +14,16 @@ function run(input, parameters) {
     var safari = Application('Safari');
 
     safari.windows().forEach(function (window) {
-        window.tabs().forEach(function (tab) {
+        var tabs = window.tabs();
+        if (tabs === null) {
+            // closed windows can linger: hidden, not minimized, no tabs
+            if (!window.visible() && !window.miniaturized()) return;
+            throw new Error("No tab list for window: " + window.name());
+        }
+        tabs.forEach(function (tab) {
             safariTabs.push({ "name": tab.name(), "url": tab.url() });  // NB: we can get here duplicate pinned tabs
-        })
-    })
+        });
+    });
     return JSON.stringify(safariTabs);
 }
 """
@@ -41,7 +47,7 @@ def main():
     x = []
 
     dte = datetime.now()
-    output_path = Path(f'~/.tmp/safari_git/safari_tabs.md').expanduser()
+    output_path = Path('~/.tmp/safari_git/safari_tabs.md').expanduser()
     (repo_path := output_path.parent).mkdir(parents=True, exist_ok=True)
     #print(output_path)
 
